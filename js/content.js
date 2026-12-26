@@ -1,78 +1,66 @@
 /* ==========================================================================
    QUANTUM PRINTS - CONTENT
-   Gallery items, reviews, board photos, Quantabot specs and feature list.
+   Quantabot features, roadmap, wish-list votes, and verified customer reviews.
 
-   Items with demo: true are SAMPLES. They show a DEMO tag and disappear when
-   showDemoContent is false in config.js.
+   GALLERY PHOTOS AND VIDEOS are NOT in this file. They live in media/gallery.json.
+   Add them with the "Upload media" button: open the site, press "Admin" in the
+   footer, then "+ Upload media". See README.md for the one-time GitHub token setup.
 
-   TO ADD A REAL PHOTO OR VIDEO:
-   1. Copy the file into the /media folder, for example media/enclosure.jpg
-   2. Copy one line below, set demo: false, and set src: 'media/enclosure.jpg'
-      For a video use type: 'video' and src: 'media/spin.mp4'
-   3. Commit on GitHub.
-   Tip: keep photos under 400 KB and videos under 8 MB so the page loads fast on mobile data.
+   REVIEWS: customer reviews typed on the site stay on that customer's device only.
+   To show a real review to everyone, copy it here with verified: true.
    ========================================================================== */
 
 window.QP_CONTENT = {
 
-  gallery: [
-    { id: 'g1', type: 'image', src: null, shape: 'box',     colour: '#1B1C1E', title: 'ESP32 enclosure',               material: 'PETG', layer: 0.20, demo: true },
-    { id: 'g2', type: 'image', src: null, shape: 'gear',    colour: '#E04F16', title: 'Spur gear set, 20 and 40 teeth', material: 'PLA',  layer: 0.12, demo: true },
-    { id: 'g3', type: 'image', src: null, shape: 'bracket', colour: '#8A8D91', title: 'Motor mount for a line follower', material: 'PETG', layer: 0.20, demo: true },
-    { id: 'g4', type: 'image', src: null, shape: 'vase',    colour: '#2E7D32', title: 'Spiral desk organiser',          material: 'PLA',  layer: 0.20, demo: true },
-    { id: 'g5', type: 'image', src: null, shape: 'box',     colour: '#1F5FA8', title: 'Micromouse chassis',            material: 'PLA',  layer: 0.12, demo: true },
-    { id: 'g6', type: 'image', src: null, shape: 'bracket', colour: '#E8B90C', title: 'Sensor bracket, 40 mm tube',     material: 'PETG', layer: 0.28, demo: true },
-    { id: 'g7', type: 'image', src: null, shape: 'gear',    colour: '#F2F2EE', title: 'Capstone project knob set',      material: 'PLA',  layer: 0.20, demo: true },
-    { id: 'g8', type: 'image', src: null, shape: 'vase',    colour: '#C62828', title: 'Pen holder, hex pattern',        material: 'PLA',  layer: 0.28, demo: true }
-  ],
-
-  pcbBoards: [
-    { id: 'p1', shape: 'pcb', colour: '#0F766E', title: 'Micromouse controller, bare copper',  note: 'Single-sided, 2.5 x 4 cm', demo: true },
-    { id: 'p2', shape: 'pcb', colour: '#0F766E', title: 'Motor driver shield, populated',      note: 'Double-sided, through-hole', demo: true },
-    { id: 'p3', shape: 'pcb', colour: '#0F766E', title: 'Sensor breakout board',               note: 'Single-sided, SMD resistors', demo: true },
-    { id: 'p4', shape: 'pcb', colour: '#0F766E', title: 'Final-year project, power board',     note: 'Single-sided, tinned', demo: true }
-  ],
-
-  reviews: [
-    {
-      id: 'r1', demo: true, verified: false, stars: 5,
-      name: 'Sample reviewer', project: 'Enclosure',
-      text: 'This is a sample review. It shows how a real review will look, with stars, a name, the project and a photo.'
-    },
-    {
-      id: 'r2', demo: true, verified: false, stars: 4,
-      name: 'Sample reviewer', project: 'Academic prototype',
-      text: 'Another sample. Real reviews from your customers replace these when you turn demo content off.'
-    },
-    {
-      id: 'r3', demo: true, verified: false, stars: 5,
-      name: 'Sample reviewer', project: 'Replacement part',
-      text: 'A third sample. Add real reviews to this file with demo set to false and verified set to true.'
-    }
-  ],
+  // Real reviews to show to every visitor. Example:
+  // { id: 'r1', verified: true, stars: 5, name: 'Wanjiru K.', project: 'Enclosure', text: 'Fast and clean work.' }
+  reviews: [],
 
   reviewProjectTypes: ['Enclosure', 'Replacement part', 'Academic prototype', 'Gift or model', 'Mechanical part', 'PCB', 'Other'],
 
-  // Quantabot hardware. status: 'working' | 'testing' | 'planned'
-  botSpecs: [
-    { part: 'Brain',    detail: 'ESP32-S3 with 16 MB flash and 8 MB PSRAM', status: 'working' },
-    { part: 'Voice in', detail: 'INMP441 digital microphone, wake word, noise filtering', status: 'working' },
-    { part: 'Voice out', detail: 'MAX98357A amplifier and 3 W speaker', status: 'working' },
-    { part: 'Face',     detail: '1.8 inch colour screen with an animated face and many expressions', status: 'working' },
-    { part: 'Neck',     detail: 'Servo-driven head that turns toward you', status: 'testing' },
-    { part: 'Eyes',     detail: 'OV3660 camera for seeing your desk and your face', status: 'testing' },
-    { part: 'Memory',   detail: 'microSD card for long-term memory of what you tell it', status: 'testing' },
-    { part: 'Updates',  detail: 'Over-the-air firmware updates from home', status: 'working' },
-    { part: 'Phone link', detail: 'Notifications, dashboard and settings from your phone', status: 'testing' },
-    { part: 'Board',    detail: 'Custom PCB made at Quantum Prints, replacing the breadboard', status: 'planned' },
-    { part: 'Case',     detail: '3D printed enclosure, printed in Nairobi', status: 'planned' }
-  ],
-
-  botAbilities: [
-    { title: 'Talks back, out loud', text: 'Say its name, ask a question, hear the answer. It keeps the thread of a conversation for about 5 minutes.' },
-    { title: 'Remembers what you tell it', text: 'Names, reminders and plans are saved to its memory card and used the next day.' },
-    { title: 'Helps with study and code', text: 'Explains a concept, checks your logic, reads out an error, sets a timer for a study block.' },
-    { title: 'Asks before it acts', text: 'It handles messages and reminders, and asks you before it sends or approves anything.' }
+  // What Quantabot can do in the latest version.
+  // status: 'working' | 'testing' | 'planned'. Change the status as each feature is finished.
+  // Keep part names and technical details out of this list on purpose.
+  botFeatures: [
+    { group: 'Talking and hearing', items: [
+      { name: 'Wake word',            text: 'Say its name and it wakes up and listens.', status: 'working' },
+      { name: 'Real conversation',    text: 'Keeps the thread of a chat, so you can follow up without repeating yourself.', status: 'working' },
+      { name: 'Knows when you mean it', text: 'Joins in when you are clearly talking to it. Asks "are you speaking to me?" when it is not sure.', status: 'testing' },
+      { name: 'Noise filtering',      text: 'Built to hear you in a noisy room and focus on the person talking to it.', status: 'testing' },
+      { name: 'Spoken answers',       text: 'Answers out loud, with short replies.', status: 'working' }
+    ] },
+    { group: 'Memory and personality', items: [
+      { name: 'Long-term memory',     text: 'Remembers names, plans and reminders that you tell it, and uses them days later.', status: 'testing' },
+      { name: 'Quiet memory review',  text: 'Sorts what it learned while the room is quiet. It never speaks first.', status: 'testing' },
+      { name: 'Personality',          text: 'Gets more personal the more you use it.', status: 'testing' },
+      { name: 'Honest about itself',  text: 'Ask "can you do this?" and it tells you the truth, and what it would need to do it.', status: 'working' }
+    ] },
+    { group: 'Face and sound', items: [
+      { name: 'Animated face',        text: 'A wide set of expressions. Calm by default, with an optional lively mode.', status: 'working' },
+      { name: 'Turns its head',       text: 'Looks toward you, with a calibration tool to set its front.', status: 'testing' },
+      { name: 'Sound effects',        text: 'A start-up sound, a "huh?" when you call it, and a chime when it has saved something.', status: 'working' },
+      { name: 'Start-up check',       text: 'Checks itself at power-on and tells you in plain words what to fix.', status: 'working' }
+    ] },
+    { group: 'Your phone and dashboard', items: [
+      { name: 'Scan to connect',      text: 'Ask for the QR code on its screen. Scan it with your phone to connect.', status: 'testing' },
+      { name: 'Address and PIN on screen', text: 'Shows what you need to log in, so there is nothing to look up.', status: 'testing' },
+      { name: 'Phone alerts',         text: 'Notifications on your phone, even when you are away from home.', status: 'testing' },
+      { name: 'Quantabot phone app',  text: 'Alerts, dashboard, settings and a live monitor in one app.', status: 'planned' },
+      { name: 'Web dashboard',        text: 'See what it is doing and what it has saved. Upload pictures and files. See what it sees.', status: 'working' },
+      { name: 'Settings from anywhere', text: 'Change how it behaves from your phone or computer.', status: 'working' }
+    ] },
+    { group: 'Eyes', items: [
+      { name: 'Camera',               text: 'Sees your desk and the person talking to it.', status: 'testing' }
+    ] },
+    { group: 'Helpers and safety', items: [
+      { name: 'Ask before it acts',   text: 'It reads your messages and emails. It asks your permission before it sends or approves anything.', status: 'testing' },
+      { name: 'Connects to your AI helpers', text: 'Links to an AI helper on your computer, so it can run tasks for you.', status: 'testing' },
+      { name: 'Power-cut mode',       text: 'Keeps working with no internet by switching to a helper on your laptop.', status: 'planned' }
+    ] },
+    { group: 'Updates and setup', items: [
+      { name: 'Wireless updates',     text: 'New features arrive over the air, from home. No cables and no tools.', status: 'working' },
+      { name: 'Guided set-up',        text: 'First power-up, Wi-Fi and phone link in a few clear steps, with a QR code.', status: 'planned' }
+    ] }
   ],
 
   roadmap: [

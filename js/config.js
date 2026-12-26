@@ -20,9 +20,10 @@ window.QP_CONFIG = {
 
   /* ---------- Optional switches ---------- */
 
-  // Set to false before you go live. This hides the sample gallery items,
-  // sample reviews and sample boards (they carry a DEMO tag while this is true).
-  showDemoContent: true,
+  // Where the gallery photos and videos are stored. The "Upload media" button
+  // (turn on Admin in the footer) saves each file into this repository, so every
+  // visitor on every device sees it. Needs a GitHub token. See README.md.
+  github: { owner: 'Risase', repo: 'quantumprints', branch: 'main' },
 
   // Optional. A free key from web3forms.com. When set, every quote request,
   // review, waitlist signup and feedback note is also emailed to you
@@ -149,8 +150,10 @@ window.QP_CONFIG = {
     double: { baseFee: 400, perCm2: 18 },
     drillFeePerHole: 1.5,
     viaFee: 10,                    // double-sided: cost of each via (fitted by hand, not plated)
-    tinningPerCm2: 4,              // tin coating on copper
-    maskPerCm2: 5,                 // green solder mask (the only colour you have)
+    // YOU SET THESE. Leave null until you decide. While a price is null the site
+    // leaves it out of the total and tells the customer you price it on WhatsApp.
+    tinningPerCm2: null,           // tin coating, KES per cm2 of board. Example: 4
+    maskPerCm2: null,              // green solder mask, KES per cm2 of board. Example: 5
     maskExtraDays: 1,              // extra day for mask curing
     solderPerThtJoint: 6,          // through-hole joint
     solderPerSmdPad: 10,           // SMD pad
@@ -161,11 +164,13 @@ window.QP_CONFIG = {
     partsMarkupPct: 15,            // added on the parts cost the customer enters
 
     // PCB design service (you draw the board for the customer)
+    // YOU SET THE FEES. Replace each null with your price in KES, for example fee: 2500.
+    // Until you do, the site says "price on request" and you quote it on WhatsApp.
     design: {
       tiers: [
-        { id: 'simple',   label: 'Simple',   detail: 'Up to 15 parts. One sensor, one driver, or a small power board.', fee: 1500 },
-        { id: 'standard', label: 'Standard', detail: '15 to 40 parts. Single or double-sided. Most student projects.',  fee: 3500 },
-        { id: 'complex',  label: 'Complex',  detail: 'More than 40 parts, or a microcontroller board with many parts.', fee: 6500 }
+        { id: 'simple',   label: 'Simple',   detail: 'Up to 15 parts. One sensor, one driver, or a small power board.', fee: null },
+        { id: 'standard', label: 'Standard', detail: '15 to 40 parts. Single or double-sided. Most student projects.',  fee: null },
+        { id: 'complex',  label: 'Complex',  detail: 'More than 40 parts, or a microcontroller board with many parts.', fee: null }
       ],
       days: [3, 5],                // design time, added before fabrication
       defaultBoardMm: [60, 40],    // board size used for the estimate when the customer gives none

@@ -9,10 +9,10 @@ A static site. No server, no build step. It has 3 tabs: 3D printing, PCB fabrica
 | `index.html` | The page |
 | `css/style.css` | Colours, fonts, layout |
 | `js/config.js` | **All prices, limits, colours, contact details. Edit this one most.** |
-| `js/content.js` | Gallery items, reviews, board photos, Quantabot specs, feature list |
+| `js/content.js` | Reviews, Quantabot feature list (`botFeatures`), roadmap, vote list |
 | `js/app.js` | The page logic |
 | `js/stl.js`, `js/gerber.js`, `js/zip.js`, `js/pricing.js` | STL reader, Gerber checker, zip reader, price formulas |
-| `media/` | Put your real photos and videos here |
+| `media/` | Your photos and videos. `media/gallery.json` is the list the site reads. The Upload media button writes both. |
 
 ## Change a price (about 1 minute)
 
@@ -24,6 +24,10 @@ A static site. No server, no build step. It has 3 tabs: 3D printing, PCB fabrica
    - Your profit: `materialMarkup` and `machineRatePerHour` in the `print3d` block.
    - Minimum order: `minOrder: 200`.
    - Out of stock colour: change `inStock: true` to `false`.
+   - **PCB prices you set yourself.** These start empty (`null`). Until you set a number, the site shows "We quote it" for that line and leaves it out of the total (the total shows "Total so far" and a `+`). Set them when you know your costs:
+     - Solder mask: `maskPerCm2` in the `pcb` block. Example: `maskPerCm2: 4`.
+     - Tin coating: `tinningPerCm2`. Example: `tinningPerCm2: 5`.
+     - PCB design fees: the three `fee:` values in `design.tiers` (Simple, Standard, Complex). Example: `fee: 1500`.
 4. Press "Commit changes". GitHub Pages updates the site in about 1 minute.
 
 ### Change prices with no commit (optional)
@@ -60,10 +64,10 @@ The customer picks one of 4 service levels. All of them include the board.
 | Board and parts | You buy the parts. They come unsoldered. | `partsHandlingFee` + the parts cost they enter + `partsMarkupPct` |
 | Board, parts and soldering | You buy and solder the parts. | Both of the above |
 
-- **Solder mask:** one choice, green, because it is the only colour you have. Price: `maskPerCm2`. It adds `maskExtraDays` day.
-- **Copper finish:** bare copper or tin coated (`tinningPerCm2`).
+- **Solder mask:** one choice, green, because it is the only colour you have. Price: `maskPerCm2` (you set it). It adds `maskExtraDays` day.
+- **Copper finish:** bare copper or tin coated (`tinningPerCm2`, you set it).
 - **Parts:** the customer writes a parts list. They may enter the parts cost for one board. If they leave it empty, the report says "please price from my list" and you price the parts on WhatsApp.
-- **Design it for me:** 3 tiers in `design.tiers` (Simple 1,500, Standard 3,500, Complex 6,500 KES). Change the fees and the part counts there. The customer can ask for design files only, or design and make the board. Design time (`design.days`) is added to the delivery time. Soldering and parts for a designed board are priced after the design is final.
+- **Design it for me:** 3 tiers in `design.tiers` (Simple, Standard, Complex). You set the fees (they start as `null`, so the site says "Price on request"). You can also change the part counts there. The customer can ask for design files only, or design and make the board. Design time (`design.days`) is added to the delivery time. Soldering and parts for a designed board are priced after the design is final.
 
 ## PCB checker
 
@@ -74,14 +78,39 @@ Every hole is drilled at `drillMm` (1.0 mm, your only bit). Holes larger than th
 
 The site never guesses the delivery fee. The customer picks a Nairobi area. You ask a rider and reply on WhatsApp with the full cost.
 
+## Photos and videos (Upload media)
+
+The gallery and the "Boards we have made" block start empty. You fill them from the site itself. Every visitor on every device then sees them.
+
+**One-time set-up (about 3 minutes, once per browser you upload from):**
+
+1. Open <https://github.com/settings/personal-access-tokens/new>.
+2. Token name: `Quantum Prints site`. Expiration: 1 year.
+3. Repository access: "Only select repositories". Pick `Risase/quantumprints`.
+4. Repository permissions: set **Contents** to **Read and write**.
+5. Press "Generate token". Copy it.
+6. On the site, press "Admin" in the footer, then "+ Upload media". Paste the token in the Connect box.
+
+The token stays in that browser only. It is never in the code. If it expires or you lose the device, make a new one and delete the old one on GitHub.
+
+**To upload:** Admin, then "+ Upload media". Choose a photo or video, a title, and where it shows (3D print or PCB board). The site makes photos smaller, saves the file in `media/` on GitHub and updates `media/gallery.json`. Other devices see it after about 1 minute (GitHub Pages rebuilds). Videos must be under 25 MB.
+
+**To delete:** Admin mode, then press Delete on a tile (after you reload the page, for a new upload). It removes the file and the list entry.
+
+Admin mode stays on in that browser until you press "Admin" again. Visitors never see the upload buttons.
+
+## Quantabot feature list
+
+Edit `botFeatures` in `js/content.js`. Each feature has a `name`, a short `text` and a `status`: `working`, `testing` or `planned`. The statuses were set with care but they are a first guess. Check them, because you know what works today. Do not write part names or service names there: the page is public.
+
 ## Before you go live
 
-- [ ] In `config.js` set `showDemoContent: false`. This hides every sample gallery item, review and board photo.
-- [ ] Put real photos in `media/` and add them to `content.js` (see the notes at the top of that file).
+- [ ] Set your PCB prices: `maskPerCm2`, `tinningPerCm2` and the 3 design fees (see "Change a price").
 - [ ] Set the real PETG price and `confirmed: true`.
-- [ ] Add real reviews to `content.js` with `demo: false` and `verified: true` (only for customers who really bought).
+- [ ] Connect GitHub once (see "Photos and videos") and upload your first photos.
+- [ ] Check the Quantabot feature statuses in `content.js`.
+- [ ] Add real reviews to `content.js` in `reviews: []` with `verified: true` (only for customers who really bought).
 - [ ] Update `waitlist.publicCount` in `config.js` with your real waitlist count. It stays hidden while it is 0.
-- [ ] Check `content.js` Quantabot specs. Change a `status` from `testing` to `working` when a part is done.
 - [ ] Optional: get a free key at web3forms.com and set `web3formsKey`.
 
 ## What a static site cannot do
@@ -90,7 +119,7 @@ This site has no server. That means:
 
 - **Files do not reach you by themselves.** The customer's STL or Gerber file is read in their browser only. The request text opens in WhatsApp or email, and the customer attaches the file in that chat. The site tells them this.
 - **Reviews, waitlist signups and votes are saved in the visitor's own browser.** They do not appear for other visitors. To publish a review, add it to `content.js`. Waitlist signups reach you when the visitor presses the WhatsApp or email button, or automatically if you set `web3formsKey`.
-- **The admin upload is local.** Press "Admin" in the footer (or open `#admin`) to see `+ Upload media`. It stores files in your own browser to test the layout. To show a photo to everyone, copy the file to `media/` and use the "Copy line" button to get the line for `content.js`.
+- **Uploaded media is shared** (it goes through GitHub, see above). Nothing else is shared between devices.
 
 If you later want signups, reviews and files to arrive in one place, the next step is a small backend (for example Firebase or Supabase). The site is built so that step can be added without a redesign.
 

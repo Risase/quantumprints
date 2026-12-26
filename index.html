@@ -1,15 +1,23 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quantum Prints | 3D printing, PCBs and Quantabot in Nairobi</title>
 <meta name="description" content="Custom 3D printing, small-batch PCB fabrication and the Quantabot desk robot. Made in Nairobi. Upload your file and see a price in a minute.">
-<meta name="theme-color" content="#F5F5F2">
+<meta name="theme-color" content="#16181B">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316181B'/%3E%3Cpath d='M6 9h20M6 14h20M6 19h20M6 24h20' stroke='%23E04F16' stroke-width='2.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+/* First visit is dark. Light only if the visitor chose it before. */
+(function () {
+  var t = 'dark';
+  try { if (JSON.parse(localStorage.getItem('qp.theme')) === 'light') t = 'light'; } catch (e) {}
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-tab="3d">
@@ -24,9 +32,9 @@
   </a>
 
   <nav class="tabs" role="tablist" aria-label="Our services">
-    <button class="tab-btn" role="tab" id="t-3d"  aria-controls="tab-3d"  aria-selected="true"  data-tab="3d"><span class="num">01 //</span> 3D PRINTING</button>
-    <button class="tab-btn" role="tab" id="t-pcb" aria-controls="tab-pcb" aria-selected="false" data-tab="pcb" tabindex="-1"><span class="num">02 //</span> PCB FABRICATION</button>
-    <button class="tab-btn" role="tab" id="t-bot" aria-controls="tab-bot" aria-selected="false" data-tab="bot" tabindex="-1"><span class="num">03 //</span> AI DESKTOP COMPANION <span class="badge">WAITLIST</span></button>
+    <button class="tab-btn" role="tab" id="t-3d"  aria-controls="tab-3d"  aria-selected="true"  data-tab="3d"><span class="t1"><span class="num">01</span> <span class="long">3D PRINTING</span><span class="short">3D PRINT</span></span><span class="t2">Get a price</span></button>
+    <button class="tab-btn" role="tab" id="t-pcb" aria-controls="tab-pcb" aria-selected="false" data-tab="pcb" tabindex="-1"><span class="t1"><span class="num">02</span> <span class="long">PCB FABRICATION</span><span class="short">PCB</span></span><span class="t2">Check a board</span></button>
+    <button class="tab-btn" role="tab" id="t-bot" aria-controls="tab-bot" aria-selected="false" data-tab="bot" tabindex="-1"><span class="t1"><span class="num">03</span> <span class="long">AI DESKTOP COMPANION</span><span class="short">QUANTABOT</span></span><span class="t2">Join the waitlist</span></button>
   </nav>
 
   <div class="bar-right">
@@ -84,8 +92,9 @@
             <div id="mode-file">
               <label class="drop" id="drop3d" tabindex="0">
                 <input type="file" id="file3d" accept=".stl" hidden>
-                <strong>Drop your STL file here</strong>
-                <span>or tap to choose it. STL files only. Your file stays in your browser until you send it.</span>
+                <strong class="drop-title">Drop your STL file here</strong>
+                <span class="drop-btn" aria-hidden="true">Choose file</span>
+                <span class="drop-sub">STL files only. Your file stays in your browser until you send it.</span>
               </label>
               <div id="file-result" hidden>
                 <div class="file-grid">
@@ -198,7 +207,9 @@
         <button class="btn btn-sm ghost admin-only" type="button" id="upload-btn">+ Upload media</button>
       </div>
       <div class="masonry" id="gallery-grid"></div>
-      <p class="hint admin-only">Admin demo. Uploads are saved in this browser only. To show a photo to everyone, copy it into the media folder and add a line to content.js. Use the Copy line button on each upload.
+      <p class="note admin-status admin-only" role="status" aria-live="polite"></p>
+      <p class="hint admin-only">Uploads go to your GitHub repo and show on every device after about a minute.
+        <button class="link gh-disconnect" type="button">Disconnect this browser</button>
         <button class="link" type="button" id="reset-local">Reset local data</button></p>
     </section>
 
@@ -277,8 +288,9 @@
             <div id="pcb-mode-files">
               <label class="drop" id="droppcb" tabindex="0">
                 <input type="file" id="filepcb" accept=".zip,.gbr,.ger,.gtl,.gbl,.gto,.gbo,.gts,.gbs,.gtp,.gbp,.gko,.gm1,.gml,.drl,.xln,.txt,.cmp,.sol" multiple hidden>
-                <strong>Drop your Gerber zip here</strong>
-                <span>or tap to choose. A .zip, or loose .gbr and .drl files. Files are read in your browser.</span>
+                <strong class="drop-title">Drop your Gerber zip here</strong>
+                <span class="drop-btn" aria-hidden="true">Choose files</span>
+                <span class="drop-sub">A .zip, or loose .gbr and .drl files. Files are read in your browser.</span>
               </label>
               <div id="pcb-checks" hidden>
                 <p class="field-label">What we found: <span class="mono" id="pcb-found"></span></p>
@@ -414,7 +426,10 @@
     </div>
 
     <section class="block" aria-labelledby="pcb-gal-h">
-      <div class="block-head"><h2 id="pcb-gal-h">Boards we have made</h2></div>
+      <div class="block-head"><h2 id="pcb-gal-h">Boards we have made</h2>
+        <button class="btn btn-sm ghost admin-only" type="button" id="upload-btn-pcb">+ Upload media</button>
+      </div>
+      <p class="note admin-status admin-only" role="status" aria-live="polite"></p>
       <div class="board-grid" id="pcb-gallery"></div>
     </section>
   </div>
@@ -430,15 +445,15 @@
         <p class="lead">It has a screen for a face and a neck that turns toward you. Ask it questions, set reminders, get help with code and study. It is in prototype now. The first small batch is built in Nairobi.</p>
         <div class="cta-row">
           <button class="btn" type="button" data-go="waitlist">Join the waitlist</button>
-          <button class="btn ghost" type="button" data-go="bot-specs">See what is inside</button>
+          <button class="btn ghost" type="button" data-go="bot-specs">See what it can do</button>
         </div>
       </div>
       <div class="bot-figure" aria-hidden="true">
         <svg class="bot" id="bot-svg" viewBox="0 0 360 330">
           <g class="callout"><path d="M92 112H28"/><path d="M268 150h64"/><path d="M180 262H54"/></g>
-          <text class="callout-t" x="4" y="106">1.8 in TFT</text>
-          <text class="callout-t" x="290" y="144" text-anchor="start">INMP441</text>
-          <text class="callout-t" x="4" y="276">SG90 neck</text>
+          <text class="callout-t" x="4" y="106">Animated face</text>
+          <text class="callout-t" x="290" y="144" text-anchor="start">Hears you</text>
+          <text class="callout-t" x="4" y="276">Turning head</text>
           <rect class="base" x="110" y="284" width="140" height="22" rx="3"/>
           <rect class="neck" x="164" y="244" width="32" height="42" rx="2"/>
           <g id="bot-head">
@@ -458,16 +473,11 @@
     </div>
 
     <section class="block" id="bot-specs" aria-labelledby="specs-h">
-      <div class="block-head"><h2 id="specs-h">What is inside</h2>
+      <div class="block-head"><h2 id="specs-h">What it can do</h2>
         <p class="legend mono"><span class="st st-working">Working</span> <span class="st st-testing">In testing</span> <span class="st st-planned">Planned</span></p>
       </div>
-      <table class="spec-table" id="bot-spec-table"><thead><tr><th scope="col">Part</th><th scope="col">What it does</th><th scope="col">Status</th></tr></thead><tbody></tbody></table>
+      <table class="spec-table" id="bot-spec-table"><thead><tr><th scope="col">Feature</th><th scope="col">What it does</th><th scope="col">Status</th></tr></thead><tbody></tbody></table>
       <p class="hint">Quantabot needs a Wi-Fi connection for its AI. Offline voice is on the wish list below.</p>
-    </section>
-
-    <section class="block" aria-labelledby="ab-h">
-      <div class="block-head"><h2 id="ab-h">What it does</h2></div>
-      <div class="abilities" id="bot-abilities"></div>
     </section>
 
     <section class="block" aria-labelledby="road-h">

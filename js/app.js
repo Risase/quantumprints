@@ -75,10 +75,16 @@
   }
   function linesInto(table, lines, total) {
     clear(table);
+    var open = false;
     lines.forEach(function (l) {
-      table.appendChild(h('tr', null, [h('td', { text: l.label }), h('td', { text: (l.amount < 0 ? '-' : '') + kes(Math.abs(l.amount)) })]));
+      if (l.amount === null) open = true;
+      table.appendChild(h('tr', null, [h('td', { text: l.label }), h('td', { text: l.amount === null ? 'We quote it' : (l.amount < 0 ? '-' : '') + kes(Math.abs(l.amount)) })]));
     });
-    table.appendChild(h('tr', { class: 'total' }, [h('td', { text: 'Total' }), h('td', { text: kes(total) })]));
+    table.appendChild(h('tr', { class: 'total' }, [h('td', { text: open ? 'Total so far' : 'Total' }), h('td', { text: total === null ? 'To be quoted' : kes(total) })]));
+  }
+  function pendingText(list) {
+    if (!list || !list.length) return '';
+    return list.length === 1 ? list[0] : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
   }
 
   function loadImageDownscaled(file, maxW, quality) {
@@ -146,42 +152,6 @@
       if (n === self.cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
   };
-
-  /* ======================================================================
-     Placeholder pictures (SVG) so the demo gallery looks real
-     ====================================================================== */
-  function placeholder(shape, colour, id, label) {
-    var heights = [300, 340, 380, 420], H = heights[hash(id) % 4], cy = H / 2, W = 400, i;
-    var bg = shape === 'pcb' ? '#CFD3D0' : '#DEDED8';
-    var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '"><defs><pattern id="l" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.3" fill="#000" opacity=".18"/></pattern></defs><rect width="' + W + '" height="' + H + '" fill="' + bg + '"/>';
-    function body(fill) {
-      if (shape === 'box') return '<rect x="90" y="' + (cy - 75) + '" width="220" height="150" rx="10" fill="' + fill + '"/>';
-      if (shape === 'bracket') return '<path d="M110 ' + (cy - 95) + 'h72v118h118v72H110z" fill="' + fill + '"/>';
-      if (shape === 'vase') return '<path d="M148 ' + (cy + 120) + 'Q126 ' + cy + ' 158 ' + (cy - 44) + 'Q180 ' + (cy - 92) + ' 170 ' + (cy - 126) + 'H230Q220 ' + (cy - 92) + ' 242 ' + (cy - 44) + 'Q274 ' + cy + ' 252 ' + (cy + 120) + 'Z" fill="' + fill + '"/>';
-      if (shape === 'gear') {
-        var g = '<g transform="translate(200 ' + cy + ')"><circle r="76" fill="' + fill + '"/>';
-        for (i = 0; i < 12; i++) g += '<rect x="-10" y="-96" width="20" height="28" transform="rotate(' + (i * 30) + ')" fill="' + fill + '"/>';
-        return g + '</g>';
-      }
-      return '';
-    }
-    if (shape === 'pcb') {
-      out += '<rect x="60" y="' + (cy - 96) + '" width="280" height="192" rx="6" fill="' + colour + '"/>';
-      out += '<g stroke="#E7D9A8" stroke-width="3" fill="none" opacity=".75"><path d="M90 ' + (cy - 60) + 'h70l30 30h60"/><path d="M90 ' + (cy - 30) + 'h50l20 40h90"/><path d="M110 ' + (cy + 70) + 'h120l30-40h50"/><path d="M300 ' + (cy - 66) + 'v60"/></g>';
-      out += '<rect x="170" y="' + (cy - 34) + '" width="60" height="44" fill="#161819"/>';
-      for (i = 0; i < 6; i++) out += '<rect x="' + (176 + i * 9) + '" y="' + (cy - 44) + '" width="5" height="9" fill="#E7D9A8"/><rect x="' + (176 + i * 9) + '" y="' + (cy + 10) + '" width="5" height="9" fill="#E7D9A8"/>';
-      for (i = 0; i < 5; i++) out += '<circle cx="' + (92 + i * 20) + '" cy="' + (cy + 78) + '" r="5" fill="#E7D9A8"/><circle cx="' + (92 + i * 20) + '" cy="' + (cy + 78) + '" r="2" fill="#161819"/>';
-    } else {
-      out += body(colour) + body('url(#l)');
-      out += '<g fill="' + bg + '" stroke="rgba(0,0,0,.25)">';
-      if (shape === 'box') out += '<path d="M90 ' + (cy - 30) + 'H310" fill="none"/><circle cx="110" cy="' + (cy - 55) + '" r="5"/><circle cx="290" cy="' + (cy - 55) + '" r="5"/><circle cx="110" cy="' + (cy + 55) + '" r="5"/><circle cx="290" cy="' + (cy + 55) + '" r="5"/>';
-      if (shape === 'gear') out += '<circle cx="200" cy="' + cy + '" r="22"/>';
-      if (shape === 'bracket') out += '<circle cx="146" cy="' + (cy - 60) + '" r="10"/><circle cx="146" cy="' + (cy - 20) + '" r="10"/><circle cx="240" cy="' + (cy + 62) + '" r="10"/><circle cx="276" cy="' + (cy + 62) + '" r="10"/>';
-      out += '</g>';
-    }
-    out += '<text x="12" y="' + (H - 12) + '" font-family="monospace" font-size="12" fill="#4A4D52">' + (label || 'DEMO IMAGE') + '</text></svg>';
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(out);
-  }
 
   /* ======================================================================
      3D viewer (small software renderer, no library)
@@ -307,23 +277,22 @@
     });
 
     // theme
-    var saved = store.get('theme', 'light');
-    document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+    var saved = store.get('theme', 'dark');
+    document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
     $('#theme-btn').addEventListener('click', function () {
       var d = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', d); store.set('theme', d);
       if (viewer) viewer.render();
     });
 
-    // admin mode (local demo tools)
+    // admin mode (upload tools). Stays on for this device until you press it again.
     function setAdmin(on) {
-      try { sessionStorage.setItem('qp.admin', on ? '1' : ''); } catch (e) { /* ignore */ }
+      store.set('admin', on ? 1 : 0);
       document.body.classList.toggle('admin', !!on);
       $('#admin-toggle').textContent = on ? 'Admin: on' : 'Admin';
-      renderGallery();
+      renderGallery(); renderBoards();
     }
-    var isAdmin = false;
-    try { isAdmin = sessionStorage.getItem('qp.admin') === '1'; } catch (e) { /* ignore */ }
+    var isAdmin = !!store.get('admin', 0);
     if (/admin/.test(location.hash + location.search)) isAdmin = true;
     document.body.classList.toggle('admin', isAdmin);
     $('#admin-toggle').textContent = isAdmin ? 'Admin: on' : 'Admin';
@@ -363,6 +332,20 @@
     ['dragleave', 'drop'].forEach(function (ev) { zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('over'); }); });
     zone.addEventListener('drop', function (e) { if (e.dataTransfer && e.dataTransfer.files.length) onFiles(Array.prototype.slice.call(e.dataTransfer.files)); });
     input.addEventListener('change', function () { if (input.files.length) onFiles(Array.prototype.slice.call(input.files)); input.value = ''; });
+  }
+
+  // Drop zone shows a clear "loaded" state: tick, file name, and a button to change it.
+  function markLoaded(zone, title, btnText) {
+    zone.classList.add('loaded');
+    $('.drop-title', zone).textContent = title;
+    $('.drop-btn', zone).textContent = btnText;
+  }
+
+  // A button shows a short busy state while it works, then goes back.
+  function busy(btn, text, ms) {
+    var old = btn.textContent;
+    btn.classList.add('busy'); btn.textContent = text;
+    setTimeout(function () { btn.classList.remove('busy'); btn.textContent = old; }, ms || 1600);
   }
 
   function setupQty(root, input, onChange) {
@@ -499,6 +482,7 @@
         S.fileName = file.name; S.raw = a; S.tris = QP.stl.sample(tris, 14000);
         $('#file-result').hidden = false;
         $('#file-name').textContent = file.name + '  (' + (file.size < 1048576 ? Math.max(1, Math.round(file.size / 1024)) + ' KB' : (file.size / 1048576).toFixed(1) + ' MB') + ')';
+        markLoaded($('#drop3d'), 'Loaded: ' + file.name, 'Change file');
         viewer.set(S.tris);
         applyScale(); recalc();
       }).catch(function () { fileError('We could not read this file. Export it again as an STL and try again.'); });
@@ -543,7 +527,6 @@
         sub.textContent = e.qty + ' x ' + S.material + (S.colour ? ', ' + S.colour : '') + '. Ready in about ' + e.daysText + '.';
         factsInto(facts, [
           ['Weight', Math.round(e.grams) + ' g' + (e.qty > 1 ? ' (' + Math.round(e.gramsEach) + ' g each)' : '')],
-          ['Print time', fmtHours(e.hours)],
           ['Detail', e.quality.label + ', ' + e.quality.layer.toFixed(2) + ' mm'],
           ['Infill', e.strength.label + ' ' + e.strength.infill + '%, ' + e.pattern.label]
         ]);
@@ -593,7 +576,7 @@
       showError(errEl, err); if (err) return;
       var text = reportText(), subject = 'Quantum Prints 3D request from ' + $('#name3d').value.trim();
       deliver(subject, text);
-      if (kind === 'wa') window.open(waLink(text), '_blank', 'noopener');
+      if (kind === 'wa') { busy($('#send-wa3d'), 'Opening WhatsApp...'); window.open(waLink(text), '_blank', 'noopener'); }
       else if (kind === 'mail') window.location.href = mailLink(subject, text);
     }
     $('#send-wa3d').addEventListener('click', function () { send('wa'); });
@@ -661,7 +644,7 @@
     D.tiers.forEach(function (t) {
       tierBox.appendChild(h('label', null, [
         h('input', { type: 'radio', name: 'tier-pcb', value: t.id, checked: t.id === S.tier }),
-        h('span', { class: 'card' }, [h('strong', { text: t.label + '  ' + kes(t.fee) }), h('span', { text: t.detail })])
+        h('span', { class: 'card' }, [h('strong', { text: t.label + (t.fee === null || t.fee === undefined ? '  Price on request' : '  ' + kes(t.fee)) }), h('span', { text: t.detail })])
       ]));
     });
     tierBox.addEventListener('change', function (e) { if (e.target.name === 'tier-pcb') { S.tier = e.target.value; recalc(); } });
@@ -724,6 +707,7 @@
     function showChecks() {
       var i = S.info, list = clear($('#pcb-check-list'));
       $('#pcb-checks').hidden = false;
+      markLoaded($('#droppcb'), 'Loaded: ' + (i.gerberCount + i.drillCount) + ' file' + (i.gerberCount + i.drillCount === 1 ? '' : 's'), 'Change files');
       $('#pcb-found').textContent = i.gerberCount + ' Gerber, ' + i.drillCount + ' drill file' + (i.drillCount === 1 ? '' : 's') + (i.totalHoles ? ', ' + i.totalHoles + ' holes' : '');
       S.checks.forEach(function (c) { list.appendChild(h('li', { class: c.level }, [h('span', { class: 'lv', text: c.level === 'ok' ? 'OK' : c.level === 'warn' ? 'NOTE' : 'NO' }), h('span', { text: c.text })])); });
     }
@@ -752,7 +736,7 @@
         vias: files && info ? info.vias : 0,
         thtJoints: parseInt(THT.value, 10) || 0, smdPads: parseInt(SMD.value, 10) || 0,
         rush: S.rush, student: S.student,
-        designFee: files ? 0 : tierObj().fee, designOnly: designOnly()
+        design: !files, designFee: files ? null : tierObj().fee, designOnly: designOnly()
       };
     }
     function sizeProblem(o) {
@@ -766,7 +750,7 @@
     function recalc() {
       var o = inputs(), ro = $('#readout-pcb'), price = $('#ro-price-pcb'), sub = $('#ro-sub-pcb'), state = $('#ro-state-pcb');
       var facts = $('#ro-facts-pcb'), lines = $('#ro-lines-pcb');
-      ro.classList.remove('bad'); est = null; clear(facts); clear(lines);
+      ro.classList.remove('bad'); price.classList.remove('small'); est = null; clear(facts); clear(lines);
       var problem = o.designOnly ? '' : sizeProblem(o), inner = S.mode === 'files' && S.info && S.info.hasInner;
       if (problem === 'none') { state.textContent = 'NO SIZE YET'; price.textContent = 'KES --'; sub.textContent = 'Add your files or enter the size to see a price.'; }
       else if (problem === 'big' || inner) {
@@ -774,7 +758,9 @@
         sub.textContent = inner ? 'We make single and double-sided boards only.' : 'This board is larger than ' + L.maxBoardMm[0] + ' x ' + L.maxBoardMm[1] + ' mm. Message us. We may split it.';
       } else {
         est = P.estimatePcb(CFG, o);
-        state.textContent = 'ESTIMATE'; price.textContent = kes(est.total);
+        state.textContent = est.total === null ? 'QUOTE ON WHATSAPP' : 'ESTIMATE';
+        price.textContent = est.total === null ? 'To be quoted' : kes(est.total) + (est.pending.length ? ' +' : '');
+        if (est.total === null) price.classList.add('small'); else price.classList.remove('small');
         if (o.designOnly) {
           sub.textContent = 'PCB design, ' + tierObj().label.toLowerCase() + '. Files ready in about ' + est.daysText + '.';
           factsInto(facts, [['Service', 'Design files only'], ['Complexity', tierObj().label], ['Ready in', est.daysText]]);
@@ -784,6 +770,7 @@
           factsInto(facts, [['Board area', est.area.toFixed(1) + ' cm2 each'], ['Holes', est.holes + (est.holesKnown ? '' : ' (estimate)')], ['Ready in', est.daysText]]);
           if (o.parts && !est.partsPriced) sub.textContent += ' Parts are priced from your list on WhatsApp.';
         }
+        if (est.pending.length) sub.textContent += ' Not included yet: ' + pendingText(est.pending) + '. We price ' + (est.pending.length > 1 ? 'these' : 'this') + ' on WhatsApp.';
         linesInto(lines, est.lines, est.total);
         $('#rush-pcb').disabled = !est.rushAllowed;
         if (!est.rushAllowed && S.rush && !o.designOnly) { S.rush = false; $('#rush-pcb').checked = false; recalc(); return; }
@@ -802,7 +789,7 @@
       if (S.mode === 'design') {
         var t = tierObj();
         Ls.push('Design service: ' + (o.designOnly ? 'design files only' : 'design and make the board'));
-        Ls.push('Complexity: ' + t.label + ' (' + kes(t.fee) + ')');
+        Ls.push('Complexity: ' + t.label + (t.fee === null || t.fee === undefined ? ' (price on request)' : ' (' + kes(t.fee) + ')'));
         Ls.push('What the board should do: ' + (BR.value.trim() || '(not written yet)'));
         Ls.push('Board size: ' + (o.assumed ? 'not decided (the estimate assumes ' + mm(o.wMm) + ' x ' + mm(o.hMm) + ' mm)' : mm(o.wMm) + ' x ' + mm(o.hMm) + ' mm') + ', ' + (o.layers === 2 ? 'double' : 'single') + '-sided');
       } else {
@@ -827,7 +814,9 @@
         Ls.push('Speed: ' + (est && est.rushApplied ? 'Rush' : 'Standard') + (est ? ' (about ' + est.daysText + ')' : ''));
         if (S.student) Ls.push('Student: yes (ID shown on collection)');
       } else if (est) Ls.push('Ready in: about ' + est.daysText);
-      Ls.push('Estimated price: ' + (est ? kes(est.total) : 'to be quoted') + (S.mode === 'design' && !o.designOnly ? ' (design and board only)' : ''));
+      var priceText = !est || est.total === null ? 'to be quoted' : kes(est.total) + (est.pending.length ? ' so far' : '');
+      if (est && est.pending.length) priceText += ' (not included yet, please quote: ' + pendingText(est.pending) + ')';
+      Ls.push('Estimated price: ' + priceText + (S.mode === 'design' && !o.designOnly && est && est.total !== null ? ' (design and board only)' : ''));
       if (!o.designOnly) Ls.push('Get it: ' + (deliver ? 'Delivery in Nairobi - ' + ($('#area-pcb').value.trim() || '(area not given)') + ' (fee to be quoted)' : 'I will collect it'));
       Ls.push('Name: ' + ($('#name-pcb').value.trim() || '(not given)'));
       var org = $('#org-pcb').value.trim(); if (org) Ls.push('School or organisation: ' + org);
@@ -848,7 +837,7 @@
       showError(errEl, err); if (err) return;
       var text = reportText(), subject = 'Quantum Prints PCB request from ' + $('#name-pcb').value.trim();
       deliver(subject, text);
-      if (kind === 'wa') window.open(waLink(text), '_blank', 'noopener');
+      if (kind === 'wa') { busy($('#send-wa-pcb'), 'Opening WhatsApp...'); window.open(waLink(text), '_blank', 'noopener'); }
       else if (kind === 'mail') window.location.href = mailLink(subject, text);
     }
     $('#send-wa-pcb').addEventListener('click', function () { send('wa'); });
@@ -875,104 +864,179 @@
     $('#ro-more-pcb').open = window.matchMedia('(min-width: 961px)').matches;
     updateModeUI();
     recalc();
-
-    // board gallery
-    var grid = $('#pcb-gallery'), n = 0;
-    CONTENT.pcbBoards.forEach(function (b) {
-      if (b.demo && !CFG.showDemoContent) return;
-      n++;
-      grid.appendChild(h('figure', { class: 'tile' }, [
-        b.demo ? h('span', { class: 'tag', text: 'DEMO' }) : null,
-        h('img', { src: b.src || placeholder(b.shape || 'pcb', b.colour || '#0F766E', b.id), alt: b.title, loading: 'lazy' }),
-        h('figcaption', null, [h('strong', { text: b.title }), h('span', { class: 'meta', text: b.note || '' })])
-      ]));
-    });
-    if (!n) grid.appendChild(h('div', { class: 'empty', text: 'Photos of finished boards are coming soon. Send us your design and we will make one of the first.' }));
   }
 
   /* ======================================================================
-     Gallery, with local admin upload (IndexedDB holds the files)
+     Gallery. Shared with every visitor through media/gallery.json.
+     The admin "Upload media" button saves the file and the list into the
+     GitHub repository, so every device sees it after the site rebuilds.
      ====================================================================== */
-  var idb = {
-    db: null,
-    open: function () {
-      var self = this;
-      return new Promise(function (resolve) {
-        if (self.db) return resolve(self.db);
-        if (!window.indexedDB) return resolve(null);
-        var r = indexedDB.open('qp-media', 1);
-        r.onupgradeneeded = function () { r.result.createObjectStore('items', { keyPath: 'id' }); };
-        r.onsuccess = function () { self.db = r.result; resolve(self.db); };
-        r.onerror = function () { resolve(null); };
+  var GH_VERSION = '2022-11-28';
+  var MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+  var gallery = { items: [], filter: 'All' };
+
+  function ghRepo() { var g = CFG.github || {}; return g.owner + '/' + g.repo; }
+  function ghBranch() { return (CFG.github && CFG.github.branch) || 'main'; }
+  function ghToken() { return store.get('gh', ''); }
+  function rawUrl(path) { return 'https://raw.githubusercontent.com/' + ghRepo() + '/' + ghBranch() + '/' + path; }
+  function b64FromText(t) { return btoa(unescape(encodeURIComponent(t))); }
+  function textFromB64(b) { return decodeURIComponent(escape(atob(String(b).replace(/\s/g, '')))); }
+  function slug(t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'media'; }
+
+  function ghFetch(method, path, body, token) {
+    return fetch('https://api.github.com/repos/' + ghRepo() + path, {
+      method: method,
+      headers: {
+        'Authorization': 'Bearer ' + (token || ghToken()),
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': GH_VERSION,
+        'Content-Type': 'application/json'
+      },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var data = null; try { data = t ? JSON.parse(t) : null; } catch (e) { /* not JSON */ }
+        return { ok: r.ok, status: r.status, data: data };
       });
-    },
-    run: function (mode, fn) {
-      return this.open().then(function (db) {
-        if (!db) return null;
-        return new Promise(function (resolve) {
-          var tx = db.transaction('items', mode), st = tx.objectStore('items'), req = fn(st);
-          tx.oncomplete = function () { resolve(req && req.result !== undefined ? req.result : true); };
-          tx.onerror = function () { resolve(null); };
+    });
+  }
+  function ghError(r) {
+    var e = new Error(
+      r.status === 401 ? 'GitHub refused the token. It may have expired. Press Disconnect GitHub and connect again.' :
+      r.status === 403 ? 'The token is not allowed to change this repository. It needs "Contents: Read and write" for ' + ghRepo() + '.' :
+      r.status === 404 ? 'GitHub cannot find ' + ghRepo() + ' with this token. Check that the token covers this repository.' :
+      'GitHub returned an error (' + r.status + ')' + (r.data && r.data.message ? ': ' + r.data.message : '') + '.'
+    );
+    e.status = r.status; e.fromGitHub = true;
+    return e;
+  }
+  function friendly(e) {
+    if (e && e.fromGitHub) return e.message;
+    if (e && e.message && !/Failed to fetch|NetworkError|Load failed/i.test(e.message)) return e.message;
+    return 'Cannot reach GitHub. Check your internet connection and try again.';
+  }
+
+  function ghReadList() {
+    return ghFetch('GET', '/contents/media/gallery.json?ref=' + encodeURIComponent(ghBranch())).then(function (r) {
+      if (r.status === 404) return { sha: null, items: [] };
+      if (!r.ok) throw ghError(r);
+      var items;
+      try { items = JSON.parse(textFromB64(r.data.content)); } catch (e) { items = null; }
+      if (!Array.isArray(items)) throw new Error('The gallery list file (media/gallery.json) is damaged. Fix it on GitHub first. Nothing was changed.');
+      return { sha: r.data.sha, items: items };
+    });
+  }
+  function ghUpdateList(mutate, message) {
+    var tries = 0;
+    function attempt() {
+      return ghReadList().then(function (cur) {
+        var next = mutate(cur.items.slice());
+        var body = { message: message, content: b64FromText(JSON.stringify(next, null, 2) + '\n'), branch: ghBranch() };
+        if (cur.sha) body.sha = cur.sha;
+        return ghFetch('PUT', '/contents/media/gallery.json', body).then(function (r) {
+          if (r.ok) return next;
+          if ((r.status === 409 || r.status === 422) && ++tries < 3) return attempt();   // the list changed while we worked: read it again
+          throw ghError(r);
         });
       });
-    },
-    all: function () { return this.run('readonly', function (s) { return s.getAll(); }).then(function (r) { return Array.isArray(r) ? r : []; }); },
-    put: function (item) { return this.run('readwrite', function (s) { return s.put(item); }); },
-    del: function (id) { return this.run('readwrite', function (s) { return s['delete'](id); }); },
-    wipe: function () { return this.run('readwrite', function (s) { return s.clear(); }); }
-  };
+    }
+    return attempt();
+  }
+  function ghPutFile(path, b64, message) {
+    return ghFetch('PUT', '/contents/' + path, { message: message, content: b64, branch: ghBranch() }).then(function (r) {
+      if (!r.ok) throw ghError(r);
+      return r;
+    });
+  }
+  function ghDeleteFile(path, message) {
+    return ghFetch('GET', '/contents/' + path + '?ref=' + encodeURIComponent(ghBranch())).then(function (r) {
+      if (r.status === 404) return true;
+      if (!r.ok) throw ghError(r);
+      return ghFetch('DELETE', '/contents/' + path, { message: message, sha: r.data.sha, branch: ghBranch() }).then(function (d) {
+        if (!d.ok) throw ghError(d);
+        return true;
+      });
+    });
+  }
 
-  var galleryState = { filter: 'All', local: [] };
+  function adminStatus(msg, bad) {
+    $$('.admin-status').forEach(function (n) { n.textContent = msg || ''; n.className = 'note admin-status admin-only' + (bad ? ' bad' : ''); });
+  }
 
-  function galleryItems() {
-    var items = [];
-    CONTENT.gallery.forEach(function (g) { if (!g.demo || CFG.showDemoContent) items.push(g); });
-    galleryState.local.forEach(function (l) { items.push(l); });
-    return items;
+  function loadGallery() {
+    function parse(r) { if (!r.ok) throw new Error('not ok'); return r.json(); }
+    var t = '?t=' + Date.now();
+    return fetch('media/gallery.json' + t, { cache: 'no-store' }).then(parse)
+      .catch(function () { return fetch(rawUrl('media/gallery.json') + t, { cache: 'no-store' }).then(parse); })
+      .then(function (list) { gallery.items = Array.isArray(list) ? list : []; })
+      .catch(function () { gallery.items = []; })
+      .then(function () { renderGallery(); renderBoards(); });
+  }
+
+  function makeMedia(g, controls) {
+    var src = g.blobUrl || g.path, el;
+    if (g.type === 'video') {
+      el = h('video', { src: src, muted: true, loop: true, playsinline: true, preload: 'metadata', 'aria-label': g.title });
+      if (controls) { el.controls = true; }
+      el.muted = !controls;
+      el.autoplay = true;
+      var pr = el.play && el.play(); if (pr && pr.catch) pr.catch(function () { /* autoplay blocked */ });
+    } else el = h('img', { src: src, alt: g.title, loading: 'lazy' });
+    var tried = false;
+    el.addEventListener('error', function () { if (tried || g.blobUrl) return; tried = true; el.src = rawUrl(g.path); });   // site not rebuilt yet: use GitHub directly
+    return el;
+  }
+
+  function tile(g, admin) {
+    var meta = g.kind === 'board' ? (g.note || '') : (g.material + ' / ' + Number(g.layer || 0.2).toFixed(2) + ' mm');
+    var thumb = h('button', { type: 'button', class: 'thumb', 'aria-label': 'Open ' + g.title, onclick: function () { openMedia(g); } }, [makeMedia(g, false)]);
+    var fig = h('figure', { class: 'tile' }, [
+      g.blobUrl ? h('span', { class: 'tag pending', text: 'PUBLISHING' }) : null,
+      g.type === 'video' ? h('span', { class: 'play', text: 'VIDEO' }) : null,
+      thumb,
+      h('figcaption', null, [h('strong', { text: g.title }), h('span', { class: 'meta', text: meta })])
+    ]);
+    if (admin && !g.blobUrl) {
+      fig.appendChild(h('div', { class: 'tile-actions' }, [h('button', { type: 'button', class: 'btn btn-sm ghost', text: 'Delete', onclick: function () { removeItem(g, this); } })]));
+    }
+    return fig;
   }
 
   function renderGallery() {
-    var all = galleryItems(), f = galleryState.filter, admin = document.body.classList.contains('admin');
-    var mats = []; all.forEach(function (g) { if (mats.indexOf(g.material) < 0) mats.push(g.material); });
-    var filters = ['All'].concat(mats);
+    var admin = document.body.classList.contains('admin');
+    var all = gallery.items.filter(function (g) { return g.kind !== 'board'; });
+    var f = gallery.filter, mats = [];
+    all.forEach(function (g) { if (g.material && mats.indexOf(g.material) < 0) mats.push(g.material); });
+    var filters = all.length ? ['All'].concat(mats) : [];
     if (all.some(function (g) { return g.type === 'video'; })) filters.push('Videos');
-    if (filters.indexOf(f) < 0) { f = galleryState.filter = 'All'; }
+    if (filters.indexOf(f) < 0) f = gallery.filter = 'All';
     var bar = clear($('#gal-filters'));
-    filters.forEach(function (x) { bar.appendChild(h('button', { type: 'button', class: 'chip', 'aria-pressed': x === f ? 'true' : 'false', text: x, onclick: function () { galleryState.filter = x; renderGallery(); } })); });
-
-    var grid = clear($('#gallery-grid')), shown = all.filter(function (g) { return f === 'All' || (f === 'Videos' ? g.type === 'video' : g.material === f); });
-    if (!shown.length) { grid.appendChild(h('div', { class: 'empty', text: 'Photos of finished prints are coming soon. Upload your file above and be one of the first.' })); return; }
-    shown.forEach(function (g) {
-      var media;
-      if (g.type === 'video') media = h('video', { src: g.src, muted: true, loop: true, autoplay: true, playsinline: true, preload: 'metadata', 'aria-label': g.title });
-      else media = h('img', { src: g.src || placeholder(g.shape, g.colour, g.id), alt: g.title, loading: 'lazy' });
-      if (g.type === 'video') { media.muted = true; var pr = media.play && media.play(); if (pr && pr.catch) pr.catch(function () { /* autoplay blocked */ }); }
-      var thumb = h('button', { type: 'button', class: 'thumb', 'aria-label': 'Open ' + g.title, onclick: function () { openMedia(g); } }, [media]);
-      var cap = h('figcaption', null, [h('strong', { text: g.title }), h('span', { class: 'meta', text: g.material + ' / ' + Number(g.layer).toFixed(2) + ' mm' })]);
-      var fig = h('figure', { class: 'tile' }, [g.demo ? h('span', { class: 'tag', text: 'DEMO' }) : (g.local ? h('span', { class: 'tag pending', text: 'LOCAL' }) : null), g.type === 'video' ? h('span', { class: 'play', text: 'VIDEO' }) : null, thumb, cap]);
-      if (g.local && admin) {
-        fig.appendChild(h('div', { class: 'tile-actions' }, [
-          h('button', { type: 'button', class: 'btn btn-sm ghost', text: 'Copy line', onclick: function () { copyText(contentLine(g), this); } }),
-          h('button', { type: 'button', class: 'btn btn-sm ghost', text: 'Delete', onclick: function () { idb.del(g.id).then(loadLocalMedia); } })
-        ]));
-      }
-      grid.appendChild(fig);
-    });
+    if (filters.length > 2) filters.forEach(function (x) { bar.appendChild(h('button', { type: 'button', class: 'chip', 'aria-pressed': x === f ? 'true' : 'false', text: x, onclick: function () { gallery.filter = x; renderGallery(); } })); });
+    var grid = clear($('#gallery-grid'));
+    var shown = all.filter(function (g) { return f === 'All' || (f === 'Videos' ? g.type === 'video' : g.material === f); });
+    if (!shown.length) { grid.appendChild(h('div', { class: 'empty', text: 'Photos and videos of finished prints are coming soon. Send us your file and we will make one of the first.' })); return; }
+    shown.forEach(function (g) { grid.appendChild(tile(g, admin)); });
   }
 
-  function contentLine(g) {
-    var ext = (g.fileName || '').split('.').pop();
-    return "{ id: '" + g.id + "', type: '" + g.type + "', src: 'media/" + (g.fileName || ('upload.' + ext)) + "', title: '" + g.title.replace(/'/g, "\\'") + "', material: '" + g.material + "', layer: " + Number(g.layer).toFixed(2) + ", demo: false },";
+  function renderBoards() {
+    var admin = document.body.classList.contains('admin');
+    var boards = gallery.items.filter(function (g) { return g.kind === 'board'; });
+    var grid = clear($('#pcb-gallery'));
+    if (!boards.length) { grid.appendChild(h('div', { class: 'empty', text: 'Photos of finished boards are coming soon. Send us your design and we will make one of the first.' })); return; }
+    boards.forEach(function (g) { grid.appendChild(tile(g, admin)); });
   }
 
-  function loadLocalMedia() {
-    galleryState.local.forEach(function (l) { try { URL.revokeObjectURL(l.src); } catch (e) { /* ignore */ } });
-    return idb.all().then(function (rows) {
-      galleryState.local = rows.sort(function (a, b) { return b.created - a.created; }).map(function (r) {
-        return { id: r.id, type: r.type, src: URL.createObjectURL(r.blob), title: r.title, material: r.material, layer: r.layer, local: true, fileName: r.fileName };
-      });
-      renderGallery();
-    });
+  function removeItem(g, btn) {
+    if (!window.confirm('Delete "' + g.title + '" from the gallery for everyone?')) return;
+    if (!ghToken()) { openConnect(function () { removeItem(g, btn); }); return; }
+    btn.disabled = true; adminStatus('Deleting...');
+    ghUpdateList(function (items) { return items.filter(function (x) { return x.id !== g.id; }); }, 'Gallery: remove ' + g.title)
+      .then(function () { return ghDeleteFile(g.path, 'Remove media: ' + g.title); })
+      .then(function () {
+        gallery.items = gallery.items.filter(function (x) { return x.id !== g.id; });
+        renderGallery(); renderBoards(); adminStatus('Deleted. Other devices stop showing it in about 1 minute.');
+      })
+      .catch(function (e) { btn.disabled = false; adminStatus(friendly(e), true); });
   }
 
   /* ---- modal ---- */
@@ -989,49 +1053,129 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
   function openMedia(g) {
-    var m = g.type === 'video'
-      ? h('video', { src: g.src, controls: true, autoplay: true, loop: true, playsinline: true })
-      : h('img', { src: g.src || placeholder(g.shape, g.colour, g.id), alt: g.title });
-    openModal(h('div', null, [m, h('p', { id: 'modal-title', class: 'mono', style: 'margin:12px 0 0', text: g.title + '  |  ' + g.material + ' / ' + Number(g.layer).toFixed(2) + ' mm' })]));
+    var meta = g.kind === 'board' ? (g.note || '') : g.material + ' / ' + Number(g.layer || 0.2).toFixed(2) + ' mm';
+    openModal(h('div', null, [makeMedia(g, true), h('p', { id: 'modal-title', class: 'mono', style: 'margin:12px 0 0', text: g.title + (meta ? '  |  ' + meta : '') })]));
   }
 
-  function openUpload() {
-    var fileIn = h('input', { type: 'file', id: 'up-file', accept: 'image/*,video/*' });
-    var title = h('input', { id: 'up-title', placeholder: 'ESP32 enclosure' });
-    var mat = h('select', { id: 'up-mat' }, ['PLA', 'PETG', 'ABS'].map(function (m) { return h('option', { value: m, text: m }); }));
-    var layer = h('input', { id: 'up-layer', type: 'number', step: '0.04', min: '0.04', max: '0.6', value: '0.20' });
+  function readAsBase64(file) {
+    return new Promise(function (res, rej) {
+      var r = new FileReader();
+      r.onload = function () { res(String(r.result).split(',')[1]); };
+      r.onerror = function () { rej(new Error('This file could not be read.')); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  /* One-time token set-up. The token stays in this browser only. */
+  function openConnect(done) {
+    var tokenIn = h('input', { id: 'gh-token', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'github_pat_...' });
     var err = h('p', { class: 'step-error', role: 'alert', hidden: true });
+    var btn = h('button', { class: 'btn', type: 'submit', text: 'Connect' });
     var form = h('form', { novalidate: true, onsubmit: function (e) {
       e.preventDefault();
-      var f = fileIn.files[0];
-      if (!f) { showError(err, 'Choose a photo or a video.'); return; }
-      if (title.value.trim().length < 2) { showError(err, 'Add a title.'); return; }
-      var isVideo = /^video\//.test(f.type);
-      idb.put({ id: 'L' + Date.now(), type: isVideo ? 'video' : 'image', blob: f, title: title.value.trim(), material: mat.value, layer: parseFloat(layer.value) || 0.2, fileName: f.name, created: Date.now() })
-        .then(function (r) { if (r === null) { showError(err, 'This browser cannot store files. Try another browser.'); return; } closeModal(); return loadLocalMedia(); });
+      var t = tokenIn.value.trim();
+      if (t.length < 20) { showError(err, 'Paste the whole token.'); return; }
+      showError(err, ''); btn.disabled = true; btn.textContent = 'Checking...';
+      ghFetch('GET', '', null, t).then(function (r) {
+        if (!r.ok) throw ghError(r);
+        if (r.data && r.data.permissions && r.data.permissions.push === false) throw new Error('This token can read the repository but cannot change it. Give it "Contents: Read and write".');
+        store.set('gh', t); closeModal(); if (done) done();
+      }).catch(function (x) { btn.disabled = false; btn.textContent = 'Connect'; showError(err, friendly(x)); });
     } }, [
-      h('h3', { id: 'modal-title', text: 'Upload media (local admin demo)' }),
-      h('p', { class: 'hint', text: 'Saved in this browser only. Other visitors do not see it. To publish, copy the file into the media folder and add the line from the Copy line button to content.js.' }),
+      h('h3', { id: 'modal-title', text: 'Connect GitHub (one time on this device)' }),
+      h('p', { class: 'hint', text: 'The gallery is stored in your GitHub repository. To upload from this site, GitHub needs to know it is you. Make a token that works for this one repository only.' }),
+      h('ol', { class: 'steps-list' }, [
+        h('li', null, ['Open ', h('a', { href: 'https://github.com/settings/personal-access-tokens/new', target: '_blank', rel: 'noopener', text: 'github.com/settings/personal-access-tokens/new' }), '.']),
+        h('li', { text: 'Token name: Quantum Prints site. Expiration: choose 1 year.' }),
+        h('li', { text: 'Repository access: choose "Only select repositories", then pick ' + ghRepo() + '.' }),
+        h('li', { text: 'Under Repository permissions, set "Contents" to "Read and write".' }),
+        h('li', { text: 'Press "Generate token". Copy it and paste it below.' })
+      ]),
+      h('div', { class: 'field' }, [h('label', { for: 'gh-token', text: 'Token' }), tokenIn]),
+      err, btn
+    ]);
+    openModal(form);
+  }
+
+  function openUpload(kind) {
+    if (!ghToken()) { openConnect(function () { openUpload(kind); }); return; }
+    var kindSel = h('select', { id: 'up-kind' }, [h('option', { value: 'print', text: '3D print' }), h('option', { value: 'board', text: 'PCB board' })]);
+    kindSel.value = kind === 'board' ? 'board' : 'print';
+    var fileIn = h('input', { type: 'file', id: 'up-file', accept: 'image/*,video/*' });
+    var title = h('input', { id: 'up-title', placeholder: 'ESP32 enclosure' });
+    var mat = h('select', { id: 'up-mat' }, ['PLA', 'PETG'].map(function (m) { return h('option', { value: m, text: m }); }));
+    var layer = h('input', { id: 'up-layer', type: 'number', step: '0.04', min: '0.04', max: '0.6', value: '0.20' });
+    var note = h('input', { id: 'up-note', placeholder: 'Single-sided, 2.5 x 4 cm' });
+    var printRow = h('div', { class: 'field two', id: 'up-print' }, [h('div', null, [h('label', { for: 'up-mat', text: 'Material' }), mat]), h('div', null, [h('label', { for: 'up-layer', text: 'Layer height (mm)' }), layer])]);
+    var boardRow = h('div', { class: 'field', id: 'up-board', hidden: true }, [h('label', { for: 'up-note', text: 'Short note' }), note]);
+    kindSel.addEventListener('change', function () { printRow.hidden = kindSel.value !== 'print'; boardRow.hidden = kindSel.value !== 'board'; });
+    printRow.hidden = kindSel.value !== 'print'; boardRow.hidden = kindSel.value !== 'board';
+    var err = h('p', { class: 'step-error', role: 'alert', hidden: true });
+    var statusEl = h('p', { class: 'note', role: 'status', 'aria-live': 'polite' });
+    var submit = h('button', { class: 'btn', type: 'submit', text: 'Upload' });
+    var job = { path: null, uploaded: false };
+
+    var form = h('form', { novalidate: true, onsubmit: function (e) {
+      e.preventDefault();
+      var f = fileIn.files[0], name = title.value.trim(), k = kindSel.value;
+      if (!f) { showError(err, 'Choose a photo or a video.'); return; }
+      if (name.length < 2) { showError(err, 'Add a title.'); return; }
+      var isVideo = /^video\//.test(f.type) || /\.(mp4|mov|webm|m4v)$/i.test(f.name);
+      if (isVideo && f.size > MAX_VIDEO_BYTES) { showError(err, 'This video is larger than 25 MB. Trim it or lower the quality, then try again.'); return; }
+      showError(err, ''); submit.disabled = true; statusEl.textContent = 'Preparing the file...';
+      var ext = isVideo ? (f.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4') : 'jpg';
+      if (!job.path) job.path = 'media/' + Date.now().toString(36) + '-' + slug(name) + '.' + ext;
+      var item = { id: 'm' + Date.now().toString(36), kind: k, type: isVideo ? 'video' : 'image', path: job.path, title: name, created: new Date().toISOString() };
+      if (k === 'print') { item.material = mat.value; item.layer = parseFloat(layer.value) || 0.2; } else item.note = note.value.trim();
+
+      var prep = job.uploaded ? Promise.resolve(null)
+        : isVideo ? readAsBase64(f)
+        : loadImageDownscaled(f, 1600, 0.82).then(function (d) { return d.split(',')[1]; }, function () { throw new Error('This picture format is not supported. Use a JPG or PNG file.'); });
+      prep.then(function (b64) {
+        if (job.uploaded) return null;
+        statusEl.textContent = 'Uploading the file to GitHub...';
+        return ghPutFile(job.path, b64, 'Add media: ' + name).then(function () { job.uploaded = true; });
+      }).then(function () {
+        statusEl.textContent = 'Updating the gallery list...';
+        return ghUpdateList(function (items) { items.unshift(item); return items; }, 'Gallery: add ' + name);
+      }).then(function () {
+        var local = {}; Object.keys(item).forEach(function (x) { local[x] = item[x]; }); local.blobUrl = URL.createObjectURL(f);
+        gallery.items.unshift(local); renderGallery(); renderBoards();
+        closeModal(); adminStatus('Saved to GitHub. Other devices see it in about 1 minute.');
+      }).catch(function (x) {
+        submit.disabled = false; statusEl.textContent = '';
+        showError(err, friendly(x) + (job.uploaded ? ' The file is already uploaded. Press Upload again to finish.' : ''));
+      });
+    } }, [
+      h('h3', { id: 'modal-title', text: 'Upload media' }),
+      h('p', { class: 'hint', text: 'Saved to your GitHub repository. Every visitor sees it after the site rebuilds, in about 1 minute. Photos are made smaller automatically. Videos must be under 25 MB.' }),
+      h('div', { class: 'field' }, [h('label', { for: 'up-kind', text: 'Where should it show?' }), kindSel]),
       h('div', { class: 'field' }, [h('label', { for: 'up-file', text: 'Photo or video' }), fileIn]),
       h('div', { class: 'field' }, [h('label', { for: 'up-title', text: 'Title' }), title]),
-      h('div', { class: 'field two' }, [h('div', null, [h('label', { for: 'up-mat', text: 'Material' }), mat]), h('div', null, [h('label', { for: 'up-layer', text: 'Layer height (mm)' }), layer])]),
-      err, h('button', { class: 'btn', type: 'submit', text: 'Add to gallery' })
+      printRow, boardRow, err, statusEl, submit
     ]);
     openModal(form);
   }
 
   function initGallery() {
-    $('#upload-btn').addEventListener('click', openUpload);
+    $('#upload-btn').addEventListener('click', function () { openUpload('print'); });
+    $('#upload-btn-pcb').addEventListener('click', function () { openUpload('board'); });
     $('#modal-close').addEventListener('click', closeModal);
     $('#modal').addEventListener('click', function (e) { if (e.target === $('#modal')) closeModal(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
-    $('#reset-local').addEventListener('click', function () {
-      if (!window.confirm('Delete all demo uploads, reviews, votes and signups saved in this browser?')) return;
-      try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('qp.') === 0 && k !== 'qp.theme') localStorage.removeItem(k); }); } catch (e) { /* ignore */ }
-      idb.wipe().then(function () { location.reload(); });
+    $$('.gh-disconnect').forEach(function (b) {
+      b.addEventListener('click', function () {
+        try { localStorage.removeItem('qp.gh'); } catch (e) { /* ignore */ }
+        adminStatus('GitHub disconnected on this device.');
+      });
     });
-    renderGallery();
-    loadLocalMedia();
+    $('#reset-local').addEventListener('click', function () {
+      if (!window.confirm('Clear the reviews, votes and signups saved in this browser?')) return;
+      try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('qp.') === 0 && k !== 'qp.theme' && k !== 'qp.gh' && k !== 'qp.admin') localStorage.removeItem(k); }); } catch (e) { /* ignore */ }
+      location.reload();
+    });
+    renderGallery(); renderBoards();
+    loadGallery();
   }
 
   /* ======================================================================
@@ -1040,14 +1184,13 @@
   function stars(n) { return new Array(n + 1).join('\u2605') + new Array(6 - n).join('\u2606'); }
 
   function renderReviews() {
-    var real = CONTENT.reviews.filter(function (r) { return !r.demo; });
-    var demo = CFG.showDemoContent ? CONTENT.reviews.filter(function (r) { return r.demo; }) : [];
+    var real = CONTENT.reviews || [];
     var local = store.get('reviews', []);
     var list = clear($('#reviews-list'));
-    var all = local.map(function (r) { r.pending = true; return r; }).concat(real, demo);
+    var all = local.map(function (r) { r.pending = true; return r; }).concat(real);
     if (!all.length) list.appendChild(h('div', { class: 'empty', text: 'No reviews yet. Be the first to leave one.' }));
     all.forEach(function (r) {
-      var tag = r.pending ? h('span', { class: 'tag pending', text: 'YOUR REVIEW, AWAITING APPROVAL' }) : r.demo ? h('span', { class: 'tag', text: 'DEMO' }) : r.verified ? h('span', { class: 'tag', text: 'VERIFIED' }) : null;
+      var tag = r.pending ? h('span', { class: 'tag pending', text: 'YOUR REVIEW, AWAITING APPROVAL' }) : r.verified ? h('span', { class: 'tag', text: 'VERIFIED' }) : null;
       list.appendChild(h('article', { class: 'review' }, [
         tag,
         h('div', { class: 'stars', role: 'img', 'aria-label': r.stars + ' out of 5', text: stars(r.stars) }),
@@ -1060,7 +1203,7 @@
     if (real.length) {
       var avg = real.reduce(function (t, r) { return t + r.stars; }, 0) / real.length;
       sum.textContent = (Math.round(avg * 10) / 10) + ' / 5 from ' + real.length + ' review' + (real.length === 1 ? '' : 's');
-    } else sum.textContent = demo.length ? 'Sample reviews shown' : '';
+    } else sum.textContent = '';
   }
 
   function initReviews() {
@@ -1106,11 +1249,12 @@
      ====================================================================== */
   function initBot() {
     var body = $('#bot-spec-table tbody'), label = { working: 'WORKING', testing: 'IN TESTING', planned: 'PLANNED' };
-    CONTENT.botSpecs.forEach(function (s) {
-      body.appendChild(h('tr', null, [h('td', { text: s.part }), h('td', { text: s.detail }), h('td', null, [h('span', { class: 'st st-' + s.status, text: label[s.status] })])]));
+    CONTENT.botFeatures.forEach(function (g) {
+      body.appendChild(h('tr', { class: 'grp' }, [h('th', { colspan: '3', scope: 'colgroup', text: g.group })]));
+      g.items.forEach(function (f) {
+        body.appendChild(h('tr', null, [h('td', { text: f.name }), h('td', { text: f.text }), h('td', null, [h('span', { class: 'st st-' + f.status, text: label[f.status] })])]));
+      });
     });
-    var ab = $('#bot-abilities');
-    CONTENT.botAbilities.forEach(function (a) { ab.appendChild(h('div', null, [h('h3', { text: a.title }), h('p', { text: a.text })])); });
 
     var stateText = { done: 'Done', active: 'In progress', next: 'Next', later: 'After that' };
     var road = $('#roadmap');
@@ -1139,6 +1283,7 @@
       var isMail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact), isPhone = contact.replace(/\D/g, '').length >= 9 && !/[a-z]/i.test(contact);
       if (!isMail && !isPhone) return showError(err, 'Enter a valid email address or WhatsApp number.');
       showError(err, '');
+      busy($('button[type="submit"]', $('#wl-form')), 'Sending...', 1200);
       var entry = { name: name, contact: contact, use: use.value, notify: $('#wl-notify').checked, date: new Date().toISOString() };
       var list = store.get('waitlist', []); list.push(entry); store.set('waitlist', list);
       var msg = 'QUANTABOT WAITLIST\nName: ' + name + '\nContact: ' + contact + '\nUse: ' + entry.use + '\nTell me about the first batch: ' + (entry.notify ? 'yes' : 'no');

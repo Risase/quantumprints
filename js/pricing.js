@@ -106,17 +106,24 @@
   /* o: { wMm, hMm, layers (1|2), qty, finish ('bare'|'tinned'), mask (bool),
           solder (we solder), parts (we buy the parts), partsBudget (KES for ONE board, optional),
           holes, vias, thtJoints, smdPads, rush, student,
-          designFee (0 = no design service), designOnly (design files only) } */
+          design (bool: we design the board), designFee (KES, or null = owner has not set it yet),
+          designOnly (design files only).
+     Prices the owner has not set (null) are left out of the total and listed in "pending". */
   function estimatePcb(cfg, o) {
     var c = cfg.pcb;
     var qty = Math.max(1, Math.floor(o.qty || 1));
-    var designFee = o.designFee > 0 ? o.designFee : 0;
+    var wantsDesign = !!o.design || o.designOnly;
+    var feeSet = typeof o.designFee === 'number' && o.designFee >= 0;
+    var designFee = wantsDesign && feeSet ? o.designFee : 0;
+    var pending = [];
+    if (wantsDesign && !feeSet) pending.push('PCB design');
 
     if (o.designOnly) {
       var dd = c.design.days;
       return {
-        total: roundTo(designFee, c.roundTo),
-        lines: [{ label: 'PCB design, Gerber files sent to you', amount: Math.round(designFee) }],
+        total: feeSet ? roundTo(designFee, c.roundTo) : null,
+        lines: [{ label: 'PCB design, Gerber files sent to you', amount: feeSet ? Math.round(designFee) : null }],
+        pending: pending, quoteOnly: !feeSet,
         area: 0, holes: 0, holesKnown: false, discPct: 0, rushAllowed: false, rushApplied: false, minApplied: false,
         days: dd.slice(), daysText: dayRange(dd[0], dd[1]), qty: 1, designOnly: true
       };
@@ -134,8 +141,11 @@
     var copper = area * tier.perCm2;
     var drill = holes * c.drillFeePerHole;
     var viaCost = vias * c.viaFee;
-    var mask = o.mask ? area * c.maskPerCm2 : 0;
-    var tin = o.finish === 'tinned' ? area * c.tinningPerCm2 : 0;
+    var maskSet = typeof c.maskPerCm2 === 'number', tinSet = typeof c.tinningPerCm2 === 'number';
+    var mask = o.mask && maskSet ? area * c.maskPerCm2 : 0;
+    var tin = o.finish === 'tinned' && tinSet ? area * c.tinningPerCm2 : 0;
+    if (o.mask && !maskSet) pending.push('green solder mask');
+    if (o.finish === 'tinned' && !tinSet) pending.push('tin coating');
     var solder = o.solder ? tht * c.solderPerThtJoint + smd * c.solderPerSmdPad : 0;
     var eachBoard = copper + drill + viaCost + mask + tin + solder;
 
@@ -165,23 +175,25 @@
     ];
     if (vias) lines.push({ label: 'Vias, ' + vias, amount: qty * viaCost });
     if (mask) lines.push({ label: 'Green solder mask', amount: qty * mask });
+    if (o.mask && !maskSet) lines.push({ label: 'Green solder mask', amount: null });
     if (tin) lines.push({ label: 'Tin coating', amount: qty * tin });
+    if (o.finish === 'tinned' && !tinSet) lines.push({ label: 'Tin coating', amount: null });
     if (solder) lines.push({ label: 'Soldering', amount: qty * solder });
     if (discPct) lines.push({ label: 'Quantity discount ' + discPct + '%', amount: qtyDisc });
     if (studentDisc) lines.push({ label: 'Student discount ' + c.studentDiscountPct + '%', amount: studentDisc });
     if (rush) lines.push({ label: 'Rush ' + c.rushSurchargePct + '%', amount: rush });
     if (partsFee) lines.push({ label: 'Parts sourcing', amount: partsFee });
     if (partsCost) lines.push({ label: 'Parts (your estimate +' + c.partsMarkupPct + '%)', amount: partsCost });
-    if (designFee) lines.push({ label: 'PCB design', amount: designFee });
-    var sum = lines.reduce(function (t, l) { return t + l.amount; }, 0);
+    if (wantsDesign) lines.push({ label: 'PCB design', amount: feeSet ? designFee : null });
+    var sum = lines.reduce(function (t, l) { return t + (l.amount || 0); }, 0);
     var adj = total - sum;
     if (minApplied) lines.push({ label: 'Minimum order', amount: adj });
     else lines[1].amount += adj;
-    lines.forEach(function (l) { l.amount = Math.round(l.amount); });
+    lines.forEach(function (l) { if (l.amount !== null) l.amount = Math.round(l.amount); });
 
     var base = (o.rush && rushAllowed) ? c.rushDays : c.standardDays;
     var extra = (o.solder ? c.solderingExtraDays : 0) + (o.mask ? c.maskExtraDays : 0);
-    var dz = designFee ? c.design.days : [0, 0];
+    var dz = wantsDesign ? c.design.days : [0, 0];
     var d1 = base[0] + extra + dz[0], d2 = base[1] + extra + dz[1];
 
     return {
@@ -195,6 +207,7 @@
       rushApplied: rush > 0,
       minApplied: minApplied,
       partsPriced: budget > 0,
+      pending: pending,
       days: [d1, d2],
       daysText: dayRange(d1, d2),
       qty: qty
