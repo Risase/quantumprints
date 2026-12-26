@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://risase.github.io/quantumprints/sitemap.xml

@@ -123,6 +123,23 @@ This site has no server. That means:
 
 If you later want signups, reviews and files to arrive in one place, the next step is a small backend (for example Firebase or Supabase). The site is built so that step can be added without a redesign.
 
+## Get found on Google
+
+The page has a title, description, social-share image, business data (name, phone, email, Nairobi), `sitemap.xml` and `robots.txt`. These help Google understand the site. They do not make Google list it. You must tell Google the site exists:
+
+1. Open <https://search.google.com/search-console> and sign in with your Google account.
+2. Add a property. Choose **URL prefix** (not Domain). Enter `https://risase.github.io/quantumprints/`.
+3. Choose the **HTML tag** method. Copy the `<meta name="google-site-verification" ...>` line.
+4. Paste it in `index.html`, where the comment says "GOOGLE VERIFICATION". Commit. Wait 1 minute. Press Verify.
+5. In Search Console, open **Sitemaps**. Enter `sitemap.xml`. Press Submit.
+6. Open **URL inspection**, paste the site address, and press **Request indexing**.
+
+Google needs days to weeks to list a new site. Search for `Quantum Prints Nairobi` to test.
+
+**If you get a custom domain,** change the address in 4 places: `canonical` and the `og:` tags in `index.html`, the JSON-LD block in `index.html`, `sitemap.xml`, and `robots.txt`. Then add the new address as a new Search Console property.
+
+Also make a free **Google Business Profile** (business.google.com). It helps most for searches like "3D printing Nairobi".
+
 ## Publish on GitHub Pages
 
 The site lives in the repository `Risase/quantumprints`, in the root folder.
